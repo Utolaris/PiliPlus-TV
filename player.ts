@@ -123,6 +123,8 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
       .replaceAll('android:focusable="true"', 'android:focusable="true" android:stateListAnimator="@animator/pili_move"'));
   }
   await layout("my_player_control_view",s=>s
+    // Reserve space for the 1.075x focus ring, including the first button's left edge.
+    .replace('android:id="@id/view_bottom_controller"', 'android:id="@id/view_bottom_controller" android:paddingTop="@dimen/px8" android:paddingBottom="@dimen/px8" android:paddingStart="@dimen/px8" android:clipToPadding="false"')
     .replace('android:id="@id/loading_progress_bar" android:layout_width="wrap_content" android:layout_height="wrap_content"',
       'android:id="@id/loading_progress_bar" android:indeterminateDrawable="@drawable/pili_buffer" android:indeterminateTint="@null" android:layout_width="@dimen/px52" android:layout_height="@dimen/px52"')
     .replace('@drawable/focus_background','@drawable/pili_scrim')
