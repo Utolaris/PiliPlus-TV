@@ -58,5 +58,6 @@ for (const name of ["ic_launcher","ic_launcher_round"]) {
 await Bun.write("work/res/values/pili_icon.xml",'<resources><color name="pili_icon_background">#F6F6F6</color></resources>\n');
 await system(edit);
 await player(edit);
-import {appearance} from "./appearance";
+import {appearance,finishUi} from "./appearance";
 await appearance(edit);
+await finishUi(edit);

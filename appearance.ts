@@ -73,3 +73,44 @@ export async function appearance(edit:(path:string,fn:(s:string)=>string)=>Promi
         android:stateListAnimator="@animator/pili_move"/>
   </LinearLayout>`);
 }
+
+// Draw on one grid so small TV controls have consistent optical weight.
+const icons: Record<string,string>={
+  icon_search:"M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21",
+  icon_home:"M3 10L12 3L21 10V20Q21 21 20 21H15V14H9V21H4Q3 21 3 20Z",
+  tab_recommend:"M4 3H9Q10 3 10 4V9Q10 10 9 10H4Q3 10 3 9V4Q3 3 4 3ZM15 3H20Q21 3 21 4V9Q21 10 20 10H15Q14 10 14 9V4Q14 3 15 3ZM4 14H9Q10 14 10 15V20Q10 21 9 21H4Q3 21 3 20V15Q3 14 4 14ZM17.5 14V21M14 17.5H21",
+  tab_dynamic:"M3 6Q14 4 20 14M3 11Q10 10 15 18M3 17A2 2 0 1 1 7 17A2 2 0 1 1 3 17",
+  tab_live:"M4 6H14Q16 6 16 8V16Q16 18 14 18H4Q2 18 2 16V8Q2 6 4 6ZM16 10L22 7V17L16 14",
+  tab_me:"M16 8A4 4 0 1 1 8 8A4 4 0 1 1 16 8M4 21C4 12 20 12 20 21Z",
+  icon_list:"M3 5H4M3 12H4M3 19H4M9 5H21M9 12H21M9 19H21",
+  icon_close:"M5 5L19 19M19 5L5 19",
+  arrow_down:"M3 8L12 17L21 8",
+  player_icon_setting:"M2 5H6M10 5H22M2 12H14M18 12H22M2 19H6M10 19H22M10 5A2 2 0 1 1 6 5A2 2 0 1 1 10 5M18 12A2 2 0 1 1 14 12A2 2 0 1 1 18 12M10 19A2 2 0 1 1 6 19A2 2 0 1 1 10 19",
+  icon_setting:"M10 2H14L15 5L17 6L20 5L22 9L20 11V13L22 15L20 19L17 18L15 19L14 22H10L9 19L7 18L4 19L2 15L4 13V11L2 9L4 5L7 6L9 5ZM15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12",
+};
+icons.icon_user=icons.tab_me;
+export async function finishUi(edit:(path:string,fn:(s:string)=>string)=>Promise<void>){
+  for(const [name,path] of Object.entries(icons)){
+    await edit("res/drawable/"+name+".xml",()=>`<vector ${ns} android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+      <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineJoin="round" android:strokeLineCap="round" android:pathData="${path}"/>
+    </vector>`);
+  }
+  await Bun.write(res+"drawable/pili_tab.xml",`<selector ${ns}>
+    <item android:state_focused="true"><shape><corners android:radius="@dimen/px15"/><solid android:color="?colorControlHighlight"/></shape></item>
+    <item android:state_pressed="true"><shape><corners android:radius="@dimen/px15"/><solid android:color="?colorControlHighlight"/></shape></item>
+    <item android:drawable="@android:color/transparent"/>
+  </selector>`);
+  // Use the system medium face instead of synthesizing bold CJK strokes.
+  const medium='android:fontFamily="sans-serif-medium" android:textStyle="normal"';
+  for await(const file of new Bun.Glob("*.xml").scan(res+"layout")){
+    if(!/^(cell_|fragment_|dialog_|my_player_|view_tab_)/.test(file)) continue;
+    const path="res/layout/"+file;
+    const source=await Bun.file("work/"+path).text();
+    if(!source.includes('android:textStyle="bold"')&&!source.includes("app:tabBackground=")) continue;
+    await edit(path,s=>s.replaceAll('android:textStyle="bold"',medium)
+      .replaceAll('app:tabBackground="@android:color/transparent"','app:tabBackground="@drawable/pili_tab"')
+      .replaceAll('app:tabRippleColor="?colorControlHighlight"','app:tabRippleColor="@android:color/transparent"'));
+  }
+  await edit("res/values/styles.xml",s=>s.replace(/(<style name="TopPageTabText"[^]*?)<item name="android:textStyle">bold<\/item>/,
+    '$1<item name="android:fontFamily">sans-serif-medium</item><item name="android:textStyle">normal</item>'));
+}
