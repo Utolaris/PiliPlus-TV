@@ -169,6 +169,19 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     .replace('android:ellipsize="marquee"', 'android:ellipsize="end"')
     .replace('android:singleLine="true"','android:maxLines="2"')
     .replace('app:srcCompat="@drawable/icon_play"', 'app:tint="?attr/piliAccent" app:srcCompat="@drawable/icon_play"'));
+  // The dialog wraps its content. Keep a bounded scroll viewport and a
+  // non-scrolling gutter between the video grid and the rounded outline.
+  await Bun.write(res+"values/pili_owner.xml",`<resources>
+    <style name="PiliOwnerGrid">
+      <item name="colorControlHighlight">?attr/piliFill</item>
+    </style>
+  </resources>`);
+  await layout("dialog_owner_detail",s=>s
+    .replace('android:paddingBottom="@dimen/px50" android:clipToPadding="false" android:layout_width="@dimen/px1400" android:layout_height="@dimen/px800" android:layout_marginTop="@dimen/px7"',
+      `android:theme="@style/PiliOwnerGrid" android:layout_width="@dimen/px1344" android:layout_height="@dimen/px760"
+        android:layout_marginStart="@dimen/px28" android:layout_marginEnd="@dimen/px28"
+        android:layout_marginTop="@dimen/px18" android:layout_marginBottom="@dimen/px28"
+        app:layout_constraintBottom_toBottomOf="parent" android:clipToPadding="true"`));
   for(const file of ["dialog_owner_detail","dialog_user_info","dialog_video_info"]) {
     await layout(file,s=>s.replaceAll('@drawable/dialog_background','@drawable/pili_surface')
       .replaceAll('?selectableItemBackground','@drawable/pili_row').replaceAll('@drawable/cell_background','@drawable/pili_row')
