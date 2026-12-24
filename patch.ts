@@ -61,3 +61,8 @@ await player(edit);
 import {appearance,finishUi} from "./appearance";
 await appearance(edit);
 await finishUi(edit);
+import {loadingUi,footer,requests,feedSelection} from "./loading";
+await loadingUi(edit);
+await footer(edit);
+await requests(edit);
+await feedSelection(edit);
