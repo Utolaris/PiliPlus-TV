@@ -1,7 +1,11 @@
+import {player} from "./player";
+import {system} from "./system";
 const base = "../BBLL1.5.2/apktool/";
 const net = "smali/com/xx/blbl/network/";
+const patched = new Set<string>();
 async function edit(path: string, fn: (s:string)=>string) {
-  const src = await Bun.file(base+path).text();
+  const src = await Bun.file((patched.has(path) ? "work/" : base)+path).text();
+  patched.add(path);
   const out = fn(src);
   if (src === out) throw Error("Patch mismatch: "+path);
   await Bun.write("work/"+path,out);
@@ -42,7 +46,6 @@ await edit("smali/com/xx/blbl/ui/fragment/u.smali",s=>{
     move-result-object v0
     `));
 });
-await edit("smali/com/xx/blbl/ui/fragment/d.smali",s=>s.replace(/"User-Agent\([^"]+\)"/,'"User-Agent (PiliPlus Mobile)"'));
 const cookies = await Bun.file("cookies.smali").text();
 await edit(net+"NetworkManager$HttpCacheInterceptor.smali",s=>s.replace(
   "    invoke-virtual {p1, v0}, Lr6/f;->b(LO6/b;)Lokhttp3/E;",cookies+"$&"));
@@ -53,3 +56,5 @@ for (const name of ["ic_launcher","ic_launcher_round"]) {
     .replace("@drawable/bbll_title","@drawable/pili_foreground"));
 }
 await Bun.write("work/res/values/pili_icon.xml",'<resources><color name="pili_icon_background">#F6F6F6</color></resources>\n');
+await system(edit);
+await player(edit);
