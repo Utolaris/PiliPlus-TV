@@ -14,10 +14,42 @@ import java.lang.ref.WeakReference;
 /** Keep the selected cover on screen while the player creates its surface. */
 public final class Motion implements Runnable {
     private static WeakReference<Motion> current = new WeakReference<>(null);
-    public static void episodes(View content) {
-        content.setAlpha(0);
-        content.setTranslationY(content.getResources().getDisplayMetrics().heightPixels*.045f);
-        content.animate().alpha(1).translationY(0).setInterpolator(ease).setDuration(195).start();
+    public static void episodes(android.app.Dialog dialog, View content) {
+        android.view.Window window = dialog.getWindow();
+        int width = Math.round(content.getResources().getDisplayMetrics().widthPixels * .42f);
+        window.setGravity(android.view.Gravity.RIGHT | android.view.Gravity.CENTER_VERTICAL);
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        window.setWindowAnimations(0);
+        window.setDimAmount(.27f);
+        window.setLayout(width, ViewGroup.LayoutParams.MATCH_PARENT);
+        content.setTranslationX(width);
+        content.animate().translationX(0).setInterpolator(ease).setDuration(245).start();
+        followFocus(content.findViewById(0x7f0a0225));
+    }
+
+    private static void followFocus(final View list) {
+        final android.view.ViewTreeObserver.OnGlobalFocusChangeListener listener =
+            new android.view.ViewTreeObserver.OnGlobalFocusChangeListener() {
+                public void onGlobalFocusChanged(View old, View next) {
+                    if (old == null || old.getParent() != list) return;
+                    old.animate().cancel();
+                    old.setTranslationY(0);
+                    if (next == null || next.getParent() != list || next == old) return;
+                    float dy = old.getTop() - next.getTop();
+                    float limit = next.getHeight() * .32f;
+                    next.setTranslationY(Math.max(-limit, Math.min(limit, dy)));
+                    next.animate().translationY(0).setDuration(165).setInterpolator(ease).start();
+                }
+            };
+        list.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            public void onViewAttachedToWindow(View v) {
+                v.getViewTreeObserver().addOnGlobalFocusChangeListener(listener);
+            }
+            public void onViewDetachedFromWindow(View v) {
+                v.getViewTreeObserver().removeOnGlobalFocusChangeListener(listener);
+            }
+        });
+        if (list.isAttachedToWindow()) list.getViewTreeObserver().addOnGlobalFocusChangeListener(listener);
     }
 
     private static final DecelerateInterpolator ease = new DecelerateInterpolator(1.6f);
@@ -104,6 +136,7 @@ public final class Motion implements Runnable {
         surface.setStroke(Math.max(1,Math.round(unit*2)),0x334e617d);
         surface.setCornerRadius(unit*42);
         list.setBackground(surface);
+        followFocus(list);
         int gap = Math.round(22*unit);
         list.setPadding(gap,0,gap,gap);
         list.setVerticalScrollBarEnabled(false);

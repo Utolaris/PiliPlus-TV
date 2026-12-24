@@ -48,6 +48,7 @@ public final class Tv {
     }
 
     public static int defaultValue(String key,int fallback) {
+        if ("theme".equals(key)) return 3;
         if ("dmSwitch".equals(key)) return 0;
         if ("imageQualityLevel".equals(key)) return 3;
         return fallback;

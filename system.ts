@@ -15,6 +15,7 @@ function stub(s:string,method:string,body="    .locals 0\n    return-void\n") {
 }
 type Edit=(path:string,fn:(src:string)=>string)=>Promise<void>;
 export async function system(edit:Edit) {
+  await edit("smali/C3/a.smali",s=>s.replace(/const\/4 v0, 0x1(?=\s+\.line 8\s+const-string v1, "theme")/,"const/4 v0, 0x3"));
   await edit("AndroidManifest.xml",s=>{
     s=block(s,'        <service android:directBootAware="true" android:exported="false" android:name="com.google.firebase.', '        <uses-library android:name="androidx.window.extensions"');
     s=block(s,'        <service android:exported="false" android:name="com.google.android.datatransport.',"    </application>");
