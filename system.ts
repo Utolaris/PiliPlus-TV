@@ -42,6 +42,14 @@ $&`));
     s=block(s,"    iput-boolean v0, p1, Lc5/d;->a:Z","    :goto_1\n","    iput-boolean v0, p1, Lc5/d;->a:Z\n");
     return block(s,"    :goto_2\n","    :cond_d\n");
   });
+  // Keep the tab pages at their original width even when the rail is invisible.
+  // Detail fragments get an independent full-screen host in the same back stack.
+  const detailId="0x7f0a031f";
+  await edit("res/values/public.xml",s=>s.replace("</resources>",`    <public type="id" name="detail_host" id="${detailId}" />
+</resources>`));
+  await edit("res/values/ids.xml",s=>s.replace("</resources>",'    <id name="detail_host" />\n</resources>'));
+  await edit("res/layout/activity_main.xml",s=>s.replace("    <TextView ",`    <FrameLayout android:id="@id/detail_host" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <TextView `));
   await edit(ui+"MainActivity.smali",s=>{
     s=block(s,"    invoke-static {}, Lcom/microsoft/appcenter/distribute/Distribute;->getInstance()", "    :try_start_2\n");
     s=block(s,'    const-string p1, "userAgree"', '    :cond_23\n');
@@ -69,13 +77,25 @@ $&`));
     invoke-direct {v1}, ${app}ui/fragment/main/o;-><init>()V
     invoke-virtual {v0,p1,v1}, Ljava/util/ArrayList;->set(ILjava/lang/Object;)Ljava/lang/Object;
     :tab_ready`);
-    return s.replace(/(\.method public final u\(Z\)V\s+\.locals 5)/,`$1
-    if-eqz p1,:menu_ready
+    s=block(s,".method public final u(Z)V",".end method",`.method public final u(Z)V
+    .locals 2
+    const/4 v0,0x4
+    if-eqz p1,:apply
     iget v0,p0,${app}ui/MainActivity;->V:I
     const/4 v1,0x3
-    if-ne v0,v1,:menu_ready
+    if-ne v0,v1,:show
     invoke-static {p0}, ${tv}->restoreHome(Landroid/app/Activity;)V
-    :menu_ready`);
+    :show
+    const/4 v0,0x0
+    :apply
+    iget-object v1,p0,${app}ui/MainActivity;->S:Lcom/xx/blbl/ui/view/TabBarView;
+    invoke-virtual {v1,v0}, Landroid/view/View;->setVisibility(I)V
+    iget-object v1,p0,${app}ui/MainActivity;->T:Landroid/view/View;
+    invoke-virtual {v1,v0}, Landroid/view/View;->setVisibility(I)V
+    return-void
+`);
+    return block(s,"    const/16 v0, 0x1003","    const/4 v2, 0x1\n",`    const v0, ${detailId}
+`);
   });
   await edit(ui+"view/TabBarView.smali",s=>s.replace(/(const v5, 0x7f0a0084[^]*?check-cast v5, Landroidx\/appcompat\/widget\/AppCompatImageView;)/,
     `$1\n    invoke-static {v5}, ${tv}->syncTab(${view})V`));

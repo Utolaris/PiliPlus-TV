@@ -33,14 +33,6 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
       <objectAnimator android:propertyName="scaleY" android:valueTo="1" android:duration="110" android:valueType="floatType"/>
     </set></item>
   </selector>`);
-  await edit(ui+"MainActivity.smali",s=>s
-    .replace("    const/16 v0, 0x1003",`    instance-of v0,p1,Lcom/xx/blbl/ui/fragment/u;
-    if-eqz v0,:fade
-    const/4 v0,0x0
-    goto :transition_ready
-    :fade
-    const/16 v0,0x1003
-    :transition_ready`));
   await edit(ui+"fragment/u.smali",s=>s
     .replace(/(invoke-virtual \{(v\d+), (v\d+)\}, Landroidx\/appcompat\/app\/B;->setContentView\(Landroid\/view\/View;\)V)/g,`$1
     invoke-static {$2,$3}, ${motion}->episodes(Landroid/app/Dialog;Landroid/view/View;)V`)
