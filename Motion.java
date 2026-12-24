@@ -4,6 +4,61 @@ import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 
 public final class Motion {
+    // Private keyed tags on the recommendation grid and its activity decor.
+    private static final int HOLD = 0x7f0a0225;
+    private static final class UpHold implements Runnable {
+        final android.view.ViewGroup grid;
+        final Runnable refresh;
+
+        UpHold(android.view.ViewGroup grid, Runnable refresh) {
+            this.grid = grid;
+            this.refresh = refresh;
+        }
+
+        public void run() {
+            if (!grid.hasWindowFocus() || !grid.isShown() || grid.getChildCount() == 0) return;
+            refresh.run();
+            grid.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                public void onLayoutChange(View v, int l, int t, int r, int b,
+                                           int oldL, int oldT, int oldR, int oldB) {
+                    grid.removeOnLayoutChangeListener(this);
+                    if (grid.hasWindowFocus() && grid.isShown() && grid.getChildCount() > 0)
+                        grid.getChildAt(0).requestFocus();
+                }
+            });
+        }
+    }
+
+    public static void recommendations(android.view.ViewGroup grid, Runnable refresh) {
+        if (grid != null) grid.setTag(HOLD, new UpHold(grid, refresh));
+    }
+
+    public static boolean upKey(android.app.Activity host, android.view.KeyEvent event) {
+        View root = host.getWindow().getDecorView();
+        boolean up = event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_UP;
+        boolean down = event.getAction() == android.view.KeyEvent.ACTION_DOWN;
+        Object pending = root.getTag(HOLD);
+        if (pending instanceof UpHold) {
+            if (up && down && event.getRepeatCount() > 0) return true;
+            root.removeCallbacks((UpHold)pending);
+            root.setTag(HOLD, null);
+        }
+        if (up && down && event.getRepeatCount() == 0) {
+            View card = host.getCurrentFocus();
+            while (card != null && card.getParent() instanceof View) {
+                View parent = (View)card.getParent();
+                Object action = parent.getTag(HOLD);
+                if (action instanceof UpHold) {
+                    root.setTag(HOLD, action);
+                    root.postDelayed((UpHold)action, 2000);
+                    break;
+                }
+                card = parent;
+            }
+        }
+        // Let the initial press move focus normally, including onto the top tab.
+        return false;
+    }
     public static void episodes(android.app.Dialog dialog, View content) {
         android.view.Window window = dialog.getWindow();
         int width = Math.round(content.getResources().getDisplayMetrics().widthPixels * .42f);

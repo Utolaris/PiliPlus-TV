@@ -15,6 +15,27 @@ function stub(s:string,method:string,body="    .locals 0\n    return-void\n") {
 }
 type Edit=(path:string,fn:(src:string)=>string)=>Promise<void>;
 export async function system(edit:Edit) {
+  await edit("smali/x.1/c.smali",s=>s.replace(".method public final dispatchKeyEvent(Landroid/view/KeyEvent;)Z\n    .locals 2",`$&
+    invoke-static {p0,p1}, Ltv/piliplus/Motion;->upKey(Landroid/app/Activity;Landroid/view/KeyEvent;)Z
+    move-result v0
+    if-eqz v0,:normal_dispatch
+    return v0
+    :normal_dispatch`));
+  const base = app+"ui/fragment/b;";
+  await edit(ui+"fragment/main/home/m.smali",s=>s
+    .replace("# instance fields",".implements Ljava/lang/Runnable;\n\n# instance fields")
+    .replace(`invoke-super {p0, p1}, ${base}->i0(Landroid/view/View;)V`,`$&
+    iget-object p1,p0,${base}->G0:Landroidx/recyclerview/widget/RecyclerView;
+    invoke-static {p1,p0}, Ltv/piliplus/Motion;->recommendations(Landroid/view/ViewGroup;Ljava/lang/Runnable;)V`)+`
+.method public run()V
+    .locals 2
+    iget-object v0,p0,${base}->G0:Landroidx/recyclerview/widget/RecyclerView;
+    const/4 v1,0x0
+    invoke-virtual {v0,v1}, Landroidx/recyclerview/widget/RecyclerView;->e0(I)V
+    invoke-virtual {p0}, ${base}->m0()V
+    return-void
+.end method
+`);
   await edit("smali/C3/a.smali",s=>s.replace(/const\/4 v0, 0x1(?=\s+\.line 8\s+const-string v1, "theme")/,"const/4 v0, 0x3"));
   await edit("AndroidManifest.xml",s=>{
     s=block(s,'        <service android:directBootAware="true" android:exported="false" android:name="com.google.firebase.', '        <uses-library android:name="androidx.window.extensions"');
@@ -133,18 +154,38 @@ $&`));
     new-instance v5,${app}model/SettingModel;
     invoke-direct {v5,v4,v3}, ${app}model/SettingModel;-><init>(${string}${string})V
     invoke-virtual {v2,v5}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+    iget-object v3,v1,${app}ui/fragment/k;->S0:Ljava/util/List;
+    new-instance v2,Ljava/util/ArrayList;
+    invoke-direct {v2,v3}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+    iput-object v2,v1,${app}ui/fragment/k;->S0:Ljava/util/List;
+    iget-object v3,v0,${app}ui/fragment/d;->$view:${view}
+    invoke-virtual {v3}, ${view}->getContext()${context}
+    move-result-object v3
+    invoke-static {v3}, ${tv}->exitStatus(${context})${string}
+    move-result-object v3
+    const-string v4, "退出视频需按两次返回键"
+    new-instance v5,${app}model/SettingModel;
+    invoke-direct {v5,v4,v3}, ${app}model/SettingModel;-><init>(${string}${string})V
+    invoke-virtual {v2,v5}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 `));
   await edit(ui+"fragment/k.smali",s=>s.replace(/    iget-object p1, p0, Lcom\/xx\/blbl\/ui\/fragment\/k;->H0:Ljava\/lang\/Object;[^]*?->getZoneInfo\(Lcom\/xx\/blbl\/network\/NetResultCallback;\)V/,""));
   await edit(ui+"fragment/e.smali",s=>{
     s=block(s,"    :pswitch_11\n","    :pswitch_data_0\n",`    :pswitch_11
     move-object/from16 v1,p1
     if-eqz v1,:live_done
+    const/4 v4,0x0
     invoke-static {v1}, ${tv}->toggle(${view})${string}
     move-result-object v1
     iget-object v2,v0,${app}ui/fragment/e;->b:${app}ui/fragment/k;
     iget-object v3,v2,${app}ui/fragment/k;->U0:Ljava/util/ArrayList;
-    const/4 v4,0x0
-    invoke-virtual {v3,v4}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
+    goto :status_ready
+    :toggle_exit
+    move v4,v1
+    invoke-static/range {p1 .. p1}, ${tv}->toggleExit(${view})${string}
+    move-result-object v1
+    iget-object v3,v2,${app}ui/fragment/k;->S0:Ljava/util/List;
+    :status_ready
+    invoke-interface {v3,v4}, Ljava/util/List;->get(I)Ljava/lang/Object;
     move-result-object v3
     check-cast v3,${app}model/SettingModel;
     invoke-virtual {v3,v1}, ${app}model/SettingModel;->setInfo(${string})V
@@ -154,6 +195,7 @@ $&`));
     :live_done
     return-void
 `);
+    s=s.replace("        :pswitch_0\n    .end packed-switch","        :pswitch_0\n        :toggle_exit\n    .end packed-switch");
     return stub(s,".method public onResponse(Ljava/lang/Object;)V");
   });
   await edit(ui+"fragment/i.smali",s=>block(s,

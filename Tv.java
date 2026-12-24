@@ -12,6 +12,22 @@ public final class Tv {
         return context.getSharedPreferences("BLBL",Context.MODE_PRIVATE);
     }
 
+    private static final String CONFIRM_EXIT = "confirmVideoExit";
+
+    public static boolean confirmExit(Context context) {
+        return settings(context).getBoolean(CONFIRM_EXIT,false);
+    }
+
+    public static String exitStatus(Context context) {
+        return confirmExit(context) ? "已开启" : "已关闭";
+    }
+
+    public static String toggleExit(View row) {
+        Context context = row.getContext();
+        settings(context).edit().putBoolean(CONFIRM_EXIT,!confirmExit(context)).apply();
+        return exitStatus(context);
+    }
+
     public static boolean live(Context context) {
         return settings(context).getBoolean(LIVE,false);
     }

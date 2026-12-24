@@ -34,6 +34,21 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     </set></item>
   </selector>`);
   await edit(ui+"fragment/u.smali",s=>s
+    // Opening or dismissing any of the three episode lists must not change play state.
+    .replace(/\.method public static final V\([^]*?\.end method/,body=>{
+      const pause=/    invoke-virtual \{v\d+\}, LC1\/a;->k\(\)V/g;
+      const resume=/    new-instance v1, Lcom\/xx\/blbl\/ui\/fragment\/n;[^]*?->setOnDismissListener\(Landroid\/content\/DialogInterface\$OnDismissListener;\)V/g;
+      if(body.match(pause)?.length!==3 || body.match(resume)?.length!==3) throw Error("Episode playback hooks changed");
+      return body.replace(pause,"").replace(resume,"");
+    })
+    .replace(/\.method public final b0\(\)Z[^]*?\.end method/,body=>body.replace("    :cond_5\n",`    :cond_5
+    invoke-virtual {p0}, Landroidx/fragment/app/x;->j()Landroid/content/Context;
+    move-result-object v0
+    if-eqz v0, :cond_7
+    invoke-static {v0}, Ltv/piliplus/Tv;->confirmExit(Landroid/content/Context;)Z
+    move-result v0
+    if-eqz v0, :cond_7
+`))
     .replace(/(invoke-virtual \{(v\d+), (v\d+)\}, Landroidx\/appcompat\/app\/B;->setContentView\(Landroid\/view\/View;\)V)/g,`$1
     invoke-static {$2,$3}, ${motion}->episodes(Landroid/app/Dialog;Landroid/view/View;)V`)
     .replace(/(invoke-direct \{(v\d+), v\d+\}, Le5\/c;-><init>\(I\)V)/g,`$1
@@ -178,14 +193,20 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     .replace('android:singleLine="true"','android:maxLines="2"')
     .replace('app:srcCompat="@drawable/icon_play"', 'app:tint="?attr/piliAccent" app:srcCompat="@drawable/icon_play"'));
   await layout("dialog_video_info",s=>s
-    .replace('android:id="@id/scrollView"', 'android:id="@id/scrollView" app:layout_constrainedHeight="true" app:layout_constraintHeight_max="@dimen/px450"')
+    .replace('@dimen/px1200"', '@dimen/px1250"')
+    .replace('@dimen/px615"', '@dimen/px650"')
+    .replace('android:id="@id/scrollView"', 'android:id="@id/scrollView" app:layout_constrainedHeight="true" app:layout_constraintHeight_max="@dimen/px420"')
     .replaceAll('@dimen/px20"', '@dimen/px28"'));
   await layout("dialog_user_info",s=>s
+    .replace('@dimen/px500"', '@dimen/px600" android:minWidth="@dimen/px600"')
+    .replace('@dimen/px500"', '0dp"')
+    .replace('@dimen/px500"', '@dimen/px520"')
+    .replace('android:id="@id/text_follower"', 'android:id="@id/text_follower" android:layout_marginStart="@dimen/px12" android:layout_marginEnd="@dimen/px12"')
+    .replace(/android:id="@id\/text_(following|follower|dynamic)"/g,'$& android:paddingTop="@dimen/px10" android:paddingBottom="@dimen/px10"')
     .replace('android:layout_height="@dimen/px470"', 'android:layout_height="0dp" app:layout_constraintBottom_toBottomOf="parent"')
     .replace('android:id="@id/text_name"', 'android:id="@id/text_name" android:paddingStart="@dimen/px24" android:paddingEnd="@dimen/px24" android:maxLines="1" android:ellipsize="end"')
-    .replaceAll('android:layout_width="@dimen/px250"', 'android:layout_width="@dimen/px215"')
-    .replace('android:id="@id/button_view_space"', 'android:id="@id/button_view_space" android:layout_marginStart="@dimen/px25" android:layout_marginBottom="@dimen/px28" app:layout_constraintBottom_toBottomOf="parent"')
-    .replace('android:id="@id/button_sign_out"', 'android:id="@id/button_sign_out" android:layout_marginEnd="@dimen/px25"')
+    .replace('android:id="@id/button_view_space"', 'android:id="@id/button_view_space" android:layout_marginStart="@dimen/px40" android:layout_marginBottom="@dimen/px36" app:layout_constraintBottom_toBottomOf="parent"')
+    .replace('android:id="@id/button_sign_out"', 'android:id="@id/button_sign_out" android:layout_marginEnd="@dimen/px40" android:layout_marginBottom="@dimen/px36" app:layout_constraintBottom_toBottomOf="parent"')
     .replace('app:layout_constraintStart_toEndOf="@id/button_view_space"', ''));
   // The dialog wraps its content. Keep a bounded scroll viewport and a
   // non-scrolling gutter between the video grid and the rounded outline.
