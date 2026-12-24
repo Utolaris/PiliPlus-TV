@@ -55,7 +55,8 @@ public final class Motion {
             "pili_surface","drawable",list.getContext().getPackageName()));
         followFocus(list);
         int gap = Math.round(22*unit);
-        list.setPadding(gap,0,gap,gap);
+        list.setPadding(gap, gap, gap, gap);
+        ((android.view.ViewGroup) list).setClipToPadding(true);
         list.setVerticalScrollBarEnabled(false);
         list.setOverScrollMode(View.OVER_SCROLL_NEVER);
     }

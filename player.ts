@@ -109,6 +109,12 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
       <objectAnimator android:propertyName="scaleY" android:valueTo="1" android:duration="95" android:valueType="floatType"/>
     </set></item>
   </selector>`);
+  // RecyclerView scrolls to the unscaled row bounds. Keep the vertical
+  // edges inside those bounds even when focus lands on the last visible row.
+  await Bun.write(res+"animator/pili_scroll_focus.xml",`<selector ${ns}>
+    <item android:state_focused="true"><objectAnimator android:propertyName="scaleX" android:valueTo="1.025" android:duration="155" android:valueType="floatType"/></item>
+    <item><objectAnimator android:propertyName="scaleX" android:valueTo="1" android:duration="95" android:valueType="floatType"/></item>
+  </selector>`);
   await layout("view_tab_bar",s=>s.replaceAll('android:focusable="true"', 'android:focusable="true" android:stateListAnimator="@animator/pili_focus"'));
   for(const name of ["fragment_settings","cell_setting"]) {
     await layout(name,s=>s.replace('?selectableItemBackground','@drawable/cell_background')
@@ -141,8 +147,8 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     .replace('?android:textColorPrimary','#F6F8FC').replace('?android:textColorSecondary','#AEC4DF'));
   await layout("cell_player_setting",s=>s
     .replace('?selectableItemBackground','@drawable/pili_row')
-    .replace('android:focusable="true"', 'android:focusable="true" android:stateListAnimator="@animator/pili_move"')
-    .replace('android:paddingTop="@dimen/px20" android:paddingBottom="@dimen/px20"', 'android:layout_marginBottom="@dimen/px12" android:minHeight="@dimen/px102" android:paddingTop="@dimen/px12" android:paddingBottom="@dimen/px12"')
+    .replace('android:focusable="true"', 'android:focusable="true" android:stateListAnimator="@animator/pili_scroll_focus"')
+    .replace('android:paddingTop="@dimen/px20" android:paddingBottom="@dimen/px20"', 'android:layout_marginStart="@dimen/px10" android:layout_marginEnd="@dimen/px10" android:layout_marginTop="@dimen/px6" android:layout_marginBottom="@dimen/px6" android:minHeight="@dimen/px102" android:paddingTop="@dimen/px12" android:paddingBottom="@dimen/px12"')
     .replace('android:orientation="vertical"','android:orientation="horizontal" android:gravity="center_vertical"')
     .replace('android:id="@id/text_view_primary" android:layout_width="wrap_content"', 'android:id="@id/text_view_primary" android:layout_width="0dp" android:layout_weight="1"')
     .replaceAll('?android:textColorPrimary','#F3F6FB')
@@ -156,19 +162,31 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     .replace('android:id="@id/recyclerView"', 'android:id="@id/recyclerView" android:focusable="false"')
     .replaceAll('@dimen/px1000','match_parent')
     .replace('android:id="@id/top_title"', 'android:id="@id/top_title" android:maxLines="1" android:ellipsize="end" android:maxWidth="@dimen/px540"')
+    .replace('android:layout_marginEnd="@dimen/px10"', 'android:layout_marginEnd="@dimen/px28"')
+    .replaceAll('android:layout_marginTop="@dimen/px15"', 'android:layout_marginTop="@dimen/px24"')
     .replace('@dimen/px615','match_parent')
     .replace('@dimen/px600','0dp')
-    .replace('android:paddingBottom="@dimen/px35"', 'android:paddingBottom="@dimen/px25" android:paddingStart="@dimen/px24" android:paddingEnd="@dimen/px24" app:layout_constraintBottom_toBottomOf="parent"')
+    .replace('android:paddingBottom="@dimen/px35"', 'android:layout_marginBottom="@dimen/px25" android:paddingStart="@dimen/px24" android:paddingEnd="@dimen/px24" app:layout_constraintBottom_toBottomOf="parent"')
     .replace('@dimen/px30','@dimen/px40').replace('@color/colorAccent','?attr/piliAccent')
     .replace('?selectableItemBackground','@drawable/pili_row'));
   await layout("cell_episode_list",s=>s
     .replace('@drawable/cell_background','@drawable/pili_row')
-    .replace('android:focusable="true"', 'android:focusable="true" android:stateListAnimator="@animator/pili_move"')
+    .replace('android:focusable="true"', 'android:focusable="true" android:stateListAnimator="@animator/pili_scroll_focus"')
     .replace('android:paddingTop="@dimen/px25" android:paddingBottom="@dimen/px25"', 'android:layout_margin="@dimen/px8" android:minHeight="@dimen/px110" android:paddingTop="@dimen/px12" android:paddingBottom="@dimen/px12"')
     .replace('<androidx.appcompat.widget.AppCompatImageView', '<ImageView android:id="@id/imageView" android:layout_width="@dimen/px220" android:layout_height="@dimen/px124" android:layout_marginStart="@dimen/px14" android:background="@drawable/pili_thumb" android:scaleType="centerCrop" android:clipToOutline="true" /><androidx.appcompat.widget.AppCompatImageView')
     .replace('android:ellipsize="marquee"', 'android:ellipsize="end"')
     .replace('android:singleLine="true"','android:maxLines="2"')
     .replace('app:srcCompat="@drawable/icon_play"', 'app:tint="?attr/piliAccent" app:srcCompat="@drawable/icon_play"'));
+  await layout("dialog_video_info",s=>s
+    .replace('android:id="@id/scrollView"', 'android:id="@id/scrollView" app:layout_constrainedHeight="true" app:layout_constraintHeight_max="@dimen/px450"')
+    .replaceAll('@dimen/px20"', '@dimen/px28"'));
+  await layout("dialog_user_info",s=>s
+    .replace('android:layout_height="@dimen/px470"', 'android:layout_height="0dp" app:layout_constraintBottom_toBottomOf="parent"')
+    .replace('android:id="@id/text_name"', 'android:id="@id/text_name" android:paddingStart="@dimen/px24" android:paddingEnd="@dimen/px24" android:maxLines="1" android:ellipsize="end"')
+    .replaceAll('android:layout_width="@dimen/px250"', 'android:layout_width="@dimen/px215"')
+    .replace('android:id="@id/button_view_space"', 'android:id="@id/button_view_space" android:layout_marginStart="@dimen/px25" android:layout_marginBottom="@dimen/px28" app:layout_constraintBottom_toBottomOf="parent"')
+    .replace('android:id="@id/button_sign_out"', 'android:id="@id/button_sign_out" android:layout_marginEnd="@dimen/px25"')
+    .replace('app:layout_constraintStart_toEndOf="@id/button_view_space"', ''));
   // The dialog wraps its content. Keep a bounded scroll viewport and a
   // non-scrolling gutter between the video grid and the rounded outline.
   await Bun.write(res+"values/pili_owner.xml",`<resources>
@@ -177,6 +195,7 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     </style>
   </resources>`);
   await layout("dialog_owner_detail",s=>s
+    .replace('android:id="@id/text_name"', 'android:id="@id/text_name" android:maxLines="1" android:ellipsize="end" android:maxWidth="@dimen/px940"')
     .replace('android:paddingBottom="@dimen/px50" android:clipToPadding="false" android:layout_width="@dimen/px1400" android:layout_height="@dimen/px800" android:layout_marginTop="@dimen/px7"',
       `android:theme="@style/PiliOwnerGrid" android:layout_width="@dimen/px1344" android:layout_height="@dimen/px760"
         android:layout_marginStart="@dimen/px28" android:layout_marginEnd="@dimen/px28"
