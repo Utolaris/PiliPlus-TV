@@ -9,8 +9,8 @@ const shape=(color:string,radius:number,line?:string)=>`<shape ${ns}>
     ${line ? `<stroke android:width="@dimen/px3" android:color="${line}"/>` : ""}
 </shape>`;
 const selector=(radius:number,normal:string)=>`<selector ${ns}>
-    <item android:state_focused="true">${shape("#254D71",radius,"#8BD3FF")}</item>
-    <item android:state_pressed="true">${shape("#386591",radius)}</item>
+    <item android:state_focused="true">${shape("?attr/piliFill",radius,"?attr/piliAccent")}</item>
+    <item android:state_pressed="true">${shape("?attr/piliFill",radius)}</item>
     <item>${shape(normal,radius)}</item>
 </selector>`;
 
@@ -19,7 +19,7 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     pili_thumb:shape("#101620",12),
     pili_row:selector(22,"#FF212632"),
     pili_button:selector(50,"#16000000"),
-    pili_surface:shape("#FA151923",38,"#374558"),
+    pili_surface:shape("#FA151923",38,"?attr/piliEdge"),
     pili_subtitle:shape("#A60A0F18",18),
     pili_scrim:`<shape ${ns}><gradient android:angle="90" android:startColor="#FB070A12" android:centerColor="#C2090E19" android:endColor="#00090E19"/></shape>`,
   })) await Bun.write(res+"drawable/"+name+".xml",xml+"\n");
@@ -34,11 +34,6 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     </set></item>
   </selector>`);
   await edit(ui+"MainActivity.smali",s=>s
-    .replace(/(\.method public final w\(Landroidx\/fragment\/app\/x;Ljava\/lang\/String;\)V\s+\.locals 4)/,`$1
-    instance-of v0,p1,Lcom/xx/blbl/ui/fragment/u;
-    if-eqz v0,:normal_route
-    invoke-static {p0}, ${motion}->begin(Landroid/app/Activity;)V
-    :normal_route`)
     .replace("    const/16 v0, 0x1003",`    instance-of v0,p1,Lcom/xx/blbl/ui/fragment/u;
     if-eqz v0,:fade
     const/4 v0,0x0
@@ -47,8 +42,6 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     const/16 v0,0x1003
     :transition_ready`));
   await edit(ui+"fragment/u.smali",s=>s
-    .replace(/(\.method public final D\(\)V\s+\.locals 3)/,`$1
-    invoke-static {}, ${motion}->clear()V`)
     .replace(/(invoke-virtual \{(v\d+), (v\d+)\}, Landroidx\/appcompat\/app\/B;->setContentView\(Landroid\/view\/View;\)V)/g,`$1
     invoke-static {$2,$3}, ${motion}->episodes(Landroid/app/Dialog;Landroid/view/View;)V`)
     .replace(/(invoke-direct \{(v\d+), v\d+\}, Le5\/c;-><init>\(I\)V)/g,`$1
@@ -92,9 +85,6 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     :settings_only
     $&
     :menu_consumed`));
-  await edit(views+"MyPlayerView$ComponentListener.smali",s=>s.replace(
-    /(\.method public onRenderedFirstFrame\(\)V\s+\.locals 2)/,`$1
-    invoke-static {}, ${motion}->firstFrame()V`));
   await edit(views+"MyPlayerSettingView.smali",s=>s
     .replace("invoke-virtual {v0, v1}, Landroid/view/View;->setBackgroundColor(I)V",
       `invoke-static {v0}, ${motion}->panel(Landroid/view/View;)V`)
@@ -133,18 +123,23 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
       .replaceAll('android:focusable="true"', 'android:focusable="true" android:stateListAnimator="@animator/pili_move"'));
   }
   await layout("my_player_control_view",s=>s
+    .replace('android:id="@id/loading_progress_bar" android:layout_width="wrap_content" android:layout_height="wrap_content"',
+      'android:id="@id/loading_progress_bar" android:indeterminateDrawable="@drawable/pili_buffer" android:indeterminateTint="@null" android:layout_width="@dimen/px52" android:layout_height="@dimen/px52"')
     .replace('@drawable/focus_background','@drawable/pili_scrim')
     .replace('android:id="@id/exo_bottom_bar"','android:id="@id/exo_bottom_bar" android:paddingTop="@dimen/px115"')
     .replaceAll('android:background="@drawable/cell_background"', 'android:stateListAnimator="@animator/pili_focus" android:background="@drawable/pili_button" android:layout_marginEnd="@dimen/px8"')
     .replaceAll('@dimen/px100"', '@dimen/px90"')
     .replace('@color/textColor','#DDE4F0')
-    .replace('app:scrubber_dragged_size="@dimen/px40"', 'app:played_color="#82CBFF" app:scrubber_color="#BAE4FF" app:unplayed_color="#50FFFFFF" app:buffered_color="#98FFFFFF" app:bar_height="@dimen/px7" app:scrubber_enabled_size="@dimen/px20" app:scrubber_dragged_size="@dimen/px32"'));
+    .replace('app:scrubber_dragged_size="@dimen/px40"', 'app:played_color="?attr/piliAccent" app:scrubber_color="?attr/piliAccent" app:unplayed_color="#50FFFFFF" app:buffered_color="#98FFFFFF" app:bar_height="@dimen/px7" app:scrubber_enabled_size="@dimen/px20" app:scrubber_dragged_size="@dimen/px32"'));
   await layout("fragment_video_player",s=>s
     .replaceAll('@drawable/transparent_black_bg','@drawable/pili_subtitle')
     .replace('@drawable/focus_background','@drawable/pili_scrim')
     .replace('@drawable/cell_background','@drawable/pili_button')
     .replace('<TextClock android:textSize="@dimen/px50"', '<TextClock android:textSize="@dimen/px38"'));
-  await layout("my_exo_styled_player_view",s=>s.replace('android:id="@id/setting_view"',
+  await layout("my_exo_styled_player_view",s=>s
+    .replace(/android:id="@id\/exo_buffering" android:layout_width="wrap_content" android:layout_height="wrap_content"/,
+      'android:id="@id/exo_buffering" android:indeterminateDrawable="@drawable/pili_buffer" android:indeterminateTint="@null" android:layout_width="@dimen/px128" android:layout_height="@dimen/px128"')
+    .replace('android:id="@id/setting_view"',
     'android:id="@id/setting_view" android:paddingTop="@dimen/px24" android:paddingEnd="@dimen/px24" android:paddingBottom="@dimen/px24"'));
   await layout("cell_player_setting_head",s=>s
     .replace('@dimen/px45','@dimen/px36').replaceAll('@dimen/px40','@dimen/px26')
@@ -157,8 +152,8 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     .replace('android:orientation="vertical"','android:orientation="horizontal" android:gravity="center_vertical"')
     .replace('android:id="@id/text_view_primary" android:layout_width="wrap_content"', 'android:id="@id/text_view_primary" android:layout_width="0dp" android:layout_weight="1"')
     .replaceAll('?android:textColorPrimary','#F3F6FB')
-    .replace('?android:textColorSecondary','#A8D9FF')
-    .replace('app:srcCompat="@drawable/icon_check" app:tint="#F3F6FB"','app:srcCompat="@drawable/icon_check" app:tint="#8BD3FF"')
+    .replace('?android:textColorSecondary','?attr/piliAccent')
+    .replace('app:srcCompat="@drawable/icon_check" app:tint="#F3F6FB"','app:srcCompat="@drawable/icon_check" app:tint="?attr/piliAccent"')
     .replace('app:srcCompat="@drawable/icon_arrow_right" app:tint="#F3F6FB"','app:srcCompat="@drawable/icon_arrow_right" app:tint="#A0ADC2"')
     .replaceAll('@dimen/px50','@dimen/px43'));
   await layout("dialog_choose_episode",s=>s
@@ -170,7 +165,7 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     .replace('@dimen/px615','match_parent')
     .replace('@dimen/px600','0dp')
     .replace('android:paddingBottom="@dimen/px35"', 'android:paddingBottom="@dimen/px25" android:paddingStart="@dimen/px24" android:paddingEnd="@dimen/px24" app:layout_constraintBottom_toBottomOf="parent"')
-    .replace('@dimen/px30','@dimen/px40').replace('@color/colorAccent','#A1D8FF')
+    .replace('@dimen/px30','@dimen/px40').replace('@color/colorAccent','?attr/piliAccent')
     .replace('?selectableItemBackground','@drawable/pili_row'));
   await layout("cell_episode_list",s=>s
     .replace('@drawable/cell_background','@drawable/pili_row')
@@ -179,10 +174,10 @@ export async function player(edit:(path:string,fn:(s:string)=>string)=>Promise<v
     .replace('<androidx.appcompat.widget.AppCompatImageView', '<ImageView android:id="@id/imageView" android:layout_width="@dimen/px220" android:layout_height="@dimen/px124" android:layout_marginStart="@dimen/px14" android:background="@drawable/pili_thumb" android:scaleType="centerCrop" android:clipToOutline="true" /><androidx.appcompat.widget.AppCompatImageView')
     .replace('android:ellipsize="marquee"', 'android:ellipsize="end"')
     .replace('android:singleLine="true"','android:maxLines="2"')
-    .replace('app:srcCompat="@drawable/icon_play"', 'app:tint="#8BD3FF" app:srcCompat="@drawable/icon_play"'));
-  for(const file of ["dialog_action","dialog_owner_detail","dialog_user_info","dialog_video_info"]) {
+    .replace('app:srcCompat="@drawable/icon_play"', 'app:tint="?attr/piliAccent" app:srcCompat="@drawable/icon_play"'));
+  for(const file of ["dialog_owner_detail","dialog_user_info","dialog_video_info"]) {
     await layout(file,s=>s.replaceAll('@drawable/dialog_background','@drawable/pili_surface')
       .replaceAll('?selectableItemBackground','@drawable/pili_row').replaceAll('@drawable/cell_background','@drawable/pili_row')
-      .replaceAll('@color/colorAccent','#8BD3FF'));
+      .replaceAll('@color/colorAccent','?attr/piliAccent'));
   }
 }

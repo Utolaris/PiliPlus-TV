@@ -34,3 +34,20 @@ try render(res+"ic_launcher",512,512,462)
 try render(res+"ic_launcher_round",512,512,410,round:true)
 try render(res+"ic_launcher_tv",640,360,280)
 try render("work/res/drawable-nodpi/pili_foreground",432,432,248)
+
+// Android 5–8 cannot play animated WebP directly. Preserve the frame timing
+// from PiliPlus and let ProgressBar start/stop its own indeterminate drawable.
+let source = CGImageSourceCreateWithURL(URL(fileURLWithPath:"buffering.webp") as CFURL,nil)!
+var frames = ["<animation-list xmlns:android=\"http://schemas.android.com/apk/res/android\" android:oneshot=\"false\">"]
+for i in 0..<CGImageSourceGetCount(source) {
+    let frame = CGImageSourceCreateImageAtIndex(source,i,nil)!
+    let properties = CGImageSourceCopyPropertiesAtIndex(source,i,nil)! as NSDictionary
+    let webp = properties["{WebP}"] as! NSDictionary
+    let ms = Int(((webp["DelayTime"] as! Double)*1000).rounded())
+    let name = "pili_buffer_\(i)"
+    let png = NSBitmapImageRep(cgImage:frame).representation(using:.png,properties:[:])!
+    try png.write(to:URL(fileURLWithPath:"work/res/drawable-nodpi/\(name).png"))
+    frames.append("  <item android:duration=\"\(ms)\" android:drawable=\"@drawable/\(name)\"/>")
+}
+frames.append("</animation-list>")
+try frames.joined(separator:"\n").write(toFile:"work/res/drawable/pili_buffer.xml",atomically:true,encoding:.utf8)

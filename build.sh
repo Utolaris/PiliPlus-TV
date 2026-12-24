@@ -7,11 +7,12 @@ lib="$sdk/platforms/android-36/android.jar"
 if [[ -d work/smali/com/google/firebase ]]; then
   mv work "$(mktemp -d)/legacy-work"
 fi
-if [[ ! -d work ]]; then
-  rsync -a --exclude=/smali/com/microsoft/appcenter --exclude=/smali/com/google/firebase \
+
+# Restore upstream files even when a previous patch has been retired.
+rsync -a --exclude=/smali/com/microsoft/appcenter --exclude=/smali/com/google/firebase \
     --exclude=/smali/com/xx/blbl/ui/k.smali ../BBLL1.5.2/apktool/ work/
-fi
 mkdir -p classes dex
+rm -f classes/tv/piliplus/{Api,Tv,Motion}*.class
 bun patch.ts
 mkdir -p work/res/drawable-nodpi
 swift Icons.swift
