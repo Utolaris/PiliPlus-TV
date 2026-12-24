@@ -95,9 +95,19 @@ export async function finishUi(edit:(path:string,fn:(s:string)=>string)=>Promise
       <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineJoin="round" android:strokeLineCap="round" android:pathData="${path}"/>
     </vector>`);
   }
+  // TabLayout draws the indicator itself; keep the TV focus on its child.
+  await edit("smali/h3.1/j.smali",s=>s.replace(
+    "invoke-virtual {p0, p1}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V",
+    "invoke-static {p0}, Ltv/piliplus/Motion;->tab(Landroid/view/View;)V"));
+  await edit("res/drawable/list_background.xml",s=>s.replaceAll("<shape>",'<shape><corners android:radius="@dimen/px22"/>'));
+  for(const page of ["fragment_base","fragment_all_series","fragment_sign_in","cell_series_filter","fragment_search","fragment_search_new"]) {
+    await edit("res/layout/"+page+".xml",s=>s
+      .replace(/android:background="\?selectableItemBackground(?:Borderless)?"/g,'android:background="@drawable/pili_tab"')
+      .replace(/(android:id="@id\/(?:button_order|edit_text)" android:background=")[^"]+"/g,'$1@drawable/pili_tab"'));
+  }
   await Bun.write(res+"drawable/pili_tab.xml",`<selector ${ns}>
-    <item android:state_focused="true"><shape><corners android:radius="@dimen/px15"/><solid android:color="?colorControlHighlight"/></shape></item>
-    <item android:state_pressed="true"><shape><corners android:radius="@dimen/px15"/><solid android:color="?colorControlHighlight"/></shape></item>
+    <item android:state_focused="true"><shape><corners android:radius="@dimen/px22"/><solid android:color="?colorControlHighlight"/></shape></item>
+    <item android:state_pressed="true"><shape><corners android:radius="@dimen/px22"/><solid android:color="?colorControlHighlight"/></shape></item>
     <item android:drawable="@android:color/transparent"/>
   </selector>`);
   // Use the system medium face instead of synthesizing bold CJK strokes.
@@ -108,7 +118,6 @@ export async function finishUi(edit:(path:string,fn:(s:string)=>string)=>Promise
     const source=await Bun.file("work/"+path).text();
     if(!source.includes('android:textStyle="bold"')&&!source.includes("app:tabBackground=")) continue;
     await edit(path,s=>s.replaceAll('android:textStyle="bold"',medium)
-      .replaceAll('app:tabBackground="@android:color/transparent"','app:tabBackground="@drawable/pili_tab"')
       .replaceAll('app:tabRippleColor="?colorControlHighlight"','app:tabRippleColor="@android:color/transparent"'));
   }
   await edit("res/values/styles.xml",s=>s.replace(/(<style name="TopPageTabText"[^]*?)<item name="android:textStyle">bold<\/item>/,

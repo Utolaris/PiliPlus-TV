@@ -59,6 +59,13 @@ public final class Motion {
         // Let the initial press move focus normally, including onto the top tab.
         return false;
     }
+    public static void tab(View view) {
+        view.setBackgroundResource(view.getResources().getIdentifier(
+            "pili_tab", "drawable", view.getContext().getPackageName()));
+        if (android.os.Build.VERSION.SDK_INT >= 26) view.setDefaultFocusHighlightEnabled(false);
+        view.setClipToOutline(true);
+    }
+
     public static void episodes(android.app.Dialog dialog, View content) {
         android.view.Window window = dialog.getWindow();
         int width = Math.round(content.getResources().getDisplayMetrics().widthPixels * .42f);
