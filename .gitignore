@@ -1,0 +1,13 @@
+work/
+classes/
+dex/
+test/
+tools/
+avd/
+*.log
+*.apk*
+*.keystore
+*.jks
+*.png
+!icon.png
+.DS_Store
