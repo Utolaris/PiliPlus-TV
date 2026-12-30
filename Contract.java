@@ -24,6 +24,10 @@ public class Contract {
         p.put("w_rid","old");
         p.put("z","9");
         assert Api.sign(p,100,"test").startsWith("keyword=%E5%8A%A8%E7%94%BB%201.2%2CC%2B%2B&wts=100&z=9&w_rid=");
+        byte[] pgc = Api.response("https://api.bilibili.com/pgc/player/web/playurl",
+            "{code:0,result:{video_info:{quality:80},play_view_business_info:{user_status:{watch_progress:{current_watch_progress:31500}}}}}");
+        JSONObject video = new JSONObject(new String(pgc,StandardCharsets.UTF_8)).getJSONObject("result");
+        assert video.getLong("last_play_time")==31500 && video.getInt("quality")==80;
         JSONObject space=adapt("/x/space/arc/list","{list:{vlist:[{aid:12,length:'1:02:03',play:123,author:'A'}]},page:{pn:2,ps:20,count:41}}");
         assert space.getBoolean("has_more");
         assert space.getJSONArray("archives").getJSONObject(0).getInt("duration")==3723;

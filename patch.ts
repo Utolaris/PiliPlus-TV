@@ -66,3 +66,5 @@ await loadingUi(edit);
 await footer(edit);
 await requests(edit);
 await feedSelection(edit);
+import {resumePlayback} from "./resume";
+await resumePlayback(edit);

@@ -270,7 +270,15 @@ public final class Api {
             JSONObject data = root.optJSONObject(path.equals(PGC) ? "result" : "data");
             if (root.optInt("code",-1) != 0 || data == null) return body.getBytes("UTF-8");
             if (path.equals(PGC)) {
-                if (data.has("video_info")) root.put("result",data.getJSONObject("video_info"));
+                if (data.has("video_info")) {
+                    JSONObject video = data.getJSONObject("video_info");
+                    JSONObject business = data.optJSONObject("play_view_business_info");
+                    JSONObject status = business == null ? null : business.optJSONObject("user_status");
+                    JSONObject progress = status == null ? null : status.optJSONObject("watch_progress");
+                    if (progress != null) video.put("last_play_time",
+                        progress.optLong("current_watch_progress",progress.optLong("current_progress")));
+                    root.put("result",video);
+                }
             } else if (path.equals(CHANNEL)) {
                 JSONArray results = data.getJSONArray("result"), list = new JSONArray();
                 for (int i=0; i<results.length(); i++) {
