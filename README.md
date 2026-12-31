@@ -1,36 +1,79 @@
-# PiliPlus-TV 1.5.2 · 本地测试版
+<div align="center">
+  <img src="icon.png" width="112" alt="PiliPlus-TV 图标">
+  <h1>PiliPlus-TV</h1>
+  <p>用遥控器在 Android 电视和机顶盒上看哔哩哔哩。</p>
+  <p><a href="https://github.com/Utolaris/PiliPlus-TV/releases/latest/download/PiliPlus-TV.apk"><strong>下载最新版 APK</strong></a> · <a href="https://github.com/Utolaris/PiliPlus-TV/releases">版本记录</a> · <a href="https://github.com/Utolaris/PiliPlus-TV/issues">反馈问题</a></p>
+</div>
 
-中文应用名为「哔哩哔哩」，英文名为 PiliPlus-TV。安装包在上一级目录。包名 tv.piliplus.bbll，保留原 BBLL 的电视入口和交互，可与原版共存，账号数据独立。使用本机 Android 调试签名。
+PiliPlus-TV 是一个非官方电视客户端，基于 BBLL 1.5.2 改造，参考 [PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus) 的接口和交互设计。你可以边看边选集，接着上次的位置播放，也可以用电视输入法搜索中文。
 
-## 电视操作
+## 安装到电视
 
-首次启动使用经典主题，直接进入首页，默认关闭弹幕、使用原图封面。升级保留已保存的选择。直播默认隐藏，进入「设置 → 直播设置 → 显示直播入口」开启；关闭后返回首页。直播页在首次进入时才创建。
+1. 下载 **PiliPlus-TV.apk**，通过 U 盘或电视自带的远程安装功能打开。GitHub 自动生成的 Source code 压缩包用于查看源码。
+2. 安装后，在电视应用列表中打开 **哔哩哔哩**。英文系统显示 **PiliPlus-TV**。
+3. 如需查看动态和同步观看进度，进入左侧头像页扫码登录。
 
-播放时按菜单键，从右侧展开带封面和标题的选集列表。上下移动，确定切换，返回关闭。分集没有独立封面时使用视频封面。按确定呼出控制栏，齿轮仍可调整画质。焦点描边跟随应用主题色，播放图标和对勾标记当前分集和设置。视频直接加载，不展示封面。缓冲时使用 PiliPlus 的小电视动画（assets/images/loading.webp），构建时由 Icons.swift 转为兼容旧版 Android 的逐帧动画。
+支持 Android 5.0 及以上，安装包包含 ARM、ARM64、x86 和 x86_64。包名为 `tv.piliplus.bbll`，可以和原版 BBLL 共存，两者独立保存登录状态和设置。
 
-移除了原设备信息面板、网络归属地查询、Firebase 和 App Center 上报入口。关于页面指向本私有仓库，需要有权限的 GitHub 账号访问。
-
-## 构建
-
-在本目录执行 `bash build.sh`。Icons.swift 在 macOS 上将 icon.png 适配成桌面图标和电视横幅。需要 Swift、Bun、JDK 21、apktool 3.0.2、Android SDK 平台 36 和 build-tools 36.0.0、已有的 Android 调试密钥。输入为 ../BBLL1.5.2/apktool；work 是可重新生成的副本。patch.ts 接入 intercept.smali，Api.java 编译为 classes3.dex。
-
-## 接口变更
-
-- 参考 ../PiliPlus/lib/utils/wbi_sign.dart 和 lib/http 下的 video、search、live、member、dynamics 等请求实现。统一在 OkHttp 请求发出前签名，按日取 nav 密钥，保留 BBLL 的登录 Cookie、清晰度选择、原始弹幕数据和写操作。播放请求不再把登录 Cookie 值放进查询串。
-- 推荐、搜索、播放、字幕信息、UP 主投稿和直播流使用新请求；番剧采用 PiliPlus 的 pgcUrl 兼容路径。直播流、番剧、投稿、动态和关注入口的响应转回 BBLL 模型。
-- 旧标签精选接口返回 HTTP 404，现按标签名搜索视频并分页。结果按搜索排序。详情保留 BBLL 所需的 View、Card、Related 和 Tags 聚合结构。稍后再看保留原单次列表请求；直播分区仍用 Web 路径。
-
-## 移动端标识与验证
-
-接口、直播和直播弹幕使用 PiliPlus 的 BrowserUa.mob。普通视频和番剧的音视频分片独立使用 PiliPlus 的 playerHeaders(false)，即 BrowserUa.pc 和站点根地址 Referer，避免媒体节点拒绝移动端请求。播放回归测试会按 BBLL 的选址顺序读取实际音视频的头 1024 字节，检查 HTTP 206 和 MP4 文件头。启动时忽略旧版缓存的桌面 UA，刷新也不会再随机选择桌面标识。按 AnonymousAccount 的流程向 B 站申请 buvid3、buvid4，配合 b_nut 在当前进程内复用。仅对 B 站 HTTPS 请求补充设备 Cookie，保留服务端已设的设备 Cookie 和登录状态。申请失败时继续原请求，一分钟内不重复申请。
-
-## 检查
-
-在 tools/json.jar 放置 org.json:json:20240303。离线检查运行：
+已安装同签名版本时，直接覆盖安装即可。使用 ADB 的用户也可以执行：
 
 ```sh
-javac -cp tools/json.jar -d test Api.java Contract.java
-java -ea -cp test:tools/json.jar tv.piliplus.Contract
+adb connect <电视IP>:5555
+adb -s <电视IP>:5555 install -r PiliPlus-TV.apk
 ```
 
-执行 `bash check.sh` 可按 cases.txt 进行游客只读接口检查。账号接口需要登录；投稿、粉丝和直播分区等请求可能收到 HTTP 412 或 -352。构建脚本会检查 APK 签名、对齐和电视启动入口。
+## 遥控器怎么用
+
+| 想做什么 | 操作 |
+| --- | --- |
+| 刷新推荐 | 在「推荐」页选中任意视频，长按 **↑ 2 秒**，回到顶部并刷新。 |
+| 搜中文 | 在搜索页向上移动到顶部输入框，按 **确定** 唤起系统输入法。也可使用内置 T9 或全键盘。 |
+| 边看边选集 | 在有分集的视频中按 **菜单键**，右侧展开封面和标题。上下选集，确定切换，返回收起。打开面板不会暂停播放。 |
+| 调整画质、音轨或倍速 | 按 **确定** 呼出控制栏，进入齿轮菜单。 |
+| 从头播放 | 同一账号有有效进度时自动续播。底部提示出现后 **5 秒内按 ←** 从头播放，提示消失后左键恢复快退。 |
+| 退出视频 | **返回** 先收起已打开的面板或控制栏。全屏播放时按一次即可退出。 |
+
+## 常用设置
+
+- **防止误退**：在「设置 → 播放设置」打开「退出视频需按两次返回键」，首次按返回后，在 2 秒内再按一次退出。
+- **显示直播**：在「设置 → 直播设置」打开「显示直播入口」。默认隐藏，首次进入直播页时才加载。
+- **画面与弹幕**：首次安装使用经典主题和原图封面，弹幕默认关闭。覆盖安装保留已有选择。
+
+## 遇到问题
+
+- **没有自动续播**：确认电视与其他设备登录的是同一账号，且打开的是同一分集。云端进度取决于接口返回，播放到末尾的视频会从头开始。
+- **搜索不到中文内容**：顶部输入框使用电视的系统输入法。若只有英文键盘，请先在电视系统设置中启用中文输入法。
+- **请求失败**：部分接口可能返回 HTTP 412 或错误码 -352。请稍后再试。反馈时附上电视型号、系统版本、操作步骤和视频 BV 号，截图请遮挡账号信息、登录二维码和 Cookie。
+
+## 从源码构建
+
+本仓库包含补丁、资源和构建脚本。构建需要自行准备 BBLL 1.5.2 的原始 APK，脚本按这个版本的资源 ID 和类名应用补丁。无需下载 PiliPlus 源码。
+
+在 macOS 上准备 Swift、Bun、JDK 21、apktool 3.0.2、Android SDK Platform 36、Build Tools 36.0.0，以及本机 Android 调试密钥 `~/.android/debug.keystore`。将 `ANDROID_HOME` 指向 SDK 目录。
+
+在仓库根目录执行：
+
+```sh
+apktool d /path/to/BBLL1.5.2.apk -o ../BBLL1.5.2/apktool
+bash build.sh
+```
+
+脚本在 `work/` 中应用补丁，生成并检查签名、对齐和电视启动入口，最终输出 `../PiliPlus-TV.apk`。首个发布包沿用测试版签名。自行构建时使用的是你自己的密钥，签名不同的 APK 无法互相覆盖。
+
+### 开发与检查
+
+- [patch.ts](patch.ts) 是补丁入口。[Api.java](Api.java) 处理接口适配，[player.ts](player.ts) 和 [resume.ts](resume.ts) 接入播放器与续播逻辑。
+- [appearance.ts](appearance.ts) 管理主题、图标和焦点样式，[loading.ts](loading.ts) 与 [Rows.java](Rows.java) 处理列表刷新和分页。
+- 缓冲动画来自 PiliPlus 的 `assets/images/loading.webp`，由 [Icons.swift](Icons.swift) 转换成 Android 逐帧动画。
+
+将 `org.json:json:20240303` 放在 `tools/json.jar`，运行离线检查：
+
+```sh
+mkdir -p test
+javac -cp tools/json.jar -d test Api.java Contract.java
+java -ea -cp test:tools/json.jar tv.piliplus.Contract
+javac -d test compileOnly/E.java Rows.java RowsContract.java
+java -ea -cp test tv.piliplus.RowsContract
+```
+
+运行 `bash check.sh` 可按 [cases.txt](cases.txt) 检查游客可访问的在线接口。
